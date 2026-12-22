@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};

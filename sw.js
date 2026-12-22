@@ -1,5 +1,5 @@
 /* Guarda la app en el móvil para que abra sin conexión. Los datos los guarda app.js. */
-const V='1.0.2',SHELL='balseo-app-'+V,FONTS='balseo-fuentes';
+const V='1.0.3',SHELL='balseo-app-'+V,FONTS='balseo-fuentes';
 const FILES=['./','app.js','styles.css','manifest.webmanifest','icon.svg','icons/icon-180.png','icons/icon-192.png'];
 const FCSS='https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap';
 async function fonts(){

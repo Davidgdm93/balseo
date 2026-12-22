@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -129,7 +129,7 @@ function renderDay(){
   else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours):''}</span></div>`;
   else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}`:''}</span>`).join('')}</div>`;
   else b=`<p class="muted">${pub?'Nada apuntado este día.':'Los rosters aparecerán aquí cuando actives tu clave.'}</p>`;
-  $('#dayCard').innerHTML=`<div class="eyebrow">${WD[d.getDay()]}</div><h2>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}</h2>${b}`;
+  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}</h2><span class="eyebrow">${WD[d.getDay()]}</span></div>${b}`;
 }
 
 /* ---------- Balseo ---------- */

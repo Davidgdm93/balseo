@@ -1,1 +1,14 @@
-# balseo
+# Balseo
+
+App web instalable que funciona sin conexión.
+
+## Publicar datos
+
+- La fuente es la base de datos privada del artefacto Balseo en Claude. Primero se cambia allí y luego se publica aquí.
+- `tools/preparar.mjs` genera `data/flights.json` y `data/rosters.json` a partir de esas colecciones.
+- `data/rosters.json` va siempre cifrado con el código público guardado en `data/codigo-publico.txt`. Nunca subir rosters, nombres ni etiquetas sin cifrar.
+- Las etiquetas de los extras se pasan en la variable `LABELS`.
+
+## Publicar una versión nueva de la app
+
+Subir el número en `VERSION` (`app.js`) y en `V` (`sw.js`): sin eso, los móviles siguen con la versión guardada.

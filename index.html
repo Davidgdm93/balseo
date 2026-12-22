@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self';base-uri 'none';form-action 'none'">
+<title>Balseo</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0E2747">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Balseo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="band"><div class="band-in">
+  <div class="top"><h1 class="mark">Bals<i>eo</i></h1><div class="hdr-r"><span class="sync" id="sync" aria-live="polite"></span>
+  <button class="gear" type="button" id="openSettings" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15.5" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div></div>
+  <div class="rwy" aria-hidden="true"></div>
+  <div class="who" id="who" role="group" aria-label="De quién es el roster"></div>
+</div></header>
+<div class="wrap">
+  <main id="v-home" class="view">
+    <section class="card" id="welcome" hidden></section>
+    <section class="card" aria-label="Roster">
+      <div class="calhead"><button class="icon-btn" id="mPrev" type="button" aria-label="Mes anterior">←</button><h2 id="mTitle"></h2><button class="today-btn" id="mToday" type="button">Hoy</button><button class="icon-btn" id="mNext" type="button" aria-label="Mes siguiente">→</button></div>
+      <div class="cal" id="cal"></div><div class="tblock" id="tBlock"></div><div class="legend" id="legend"></div>
+    </section>
+    <section class="card" id="dayCard" aria-live="polite"></section>
+    <section class="card"><div class="trip-h"><h2>Balseo</h2><span class="eyebrow" id="tripDate"></span></div><div class="routes" id="favs" role="group" aria-label="Rutas"></div><p class="ctx" id="ctx"></p></section>
+    <div class="list" id="results"></div>
+    <section class="card" id="foot"></section>
+  </main>
+  <section id="v-settings" class="view" hidden>
+    <div class="set-h"><button class="icon-btn" id="back" type="button" aria-label="Volver">←</button><h2>Ajustes</h2></div>
+    <div class="card" id="dataCard"></div>
+    <div class="card" id="keyCard"></div>
+    <div class="card"><h2>Perfil</h2><label class="f">Nombre<input id="pName" maxlength="24" autocomplete="off"></label><div class="grid2"><label class="f">Casa<select id="pHome"></select></label><label class="f">Base de trabajo<select id="pBase"></select></label></div></div>
+    <div class="card"><h2>Márgenes</h2><div class="grid2"><label class="f">Air Europa<input type="number" id="pBufUX" min="0" max="240" step="5" inputmode="numeric"></label><label class="f">Resto<input type="number" id="pBufOther" min="0" max="240" step="5" inputmode="numeric"></label></div><p class="small muted">Minutos mínimos entre que aterriza tu último vuelo y sale el de balseo.</p></div>
+    <div class="card"><h2>Prioridad de compañías</h2><p class="small muted">La primera es tu favorita. Cada puesto equivale a 90 minutos: prefieres la de arriba salvo que la de abajo te ahorre hora y media.</p><ol class="prio" id="prio"></ol></div>
+    <div class="card"><h2>Guía de plazas</h2><div class="grid2"><label class="f">Sitio seguro hasta (€)<input type="number" id="pLow" min="20" max="1000" step="10" inputmode="numeric"></label><label class="f">Casi lleno desde (€)<input type="number" id="pHigh" min="20" max="1000" step="10" inputmode="numeric"></label></div></div>
+    <p class="fine" id="ver"></p>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

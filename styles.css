@@ -47,7 +47,7 @@ button:disabled{opacity:.55;cursor:default}
 .muted{color:var(--muted)}.small{font-size:13px}.fine{font-size:12px;color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 /* Cabecera: llega hasta la barra de estado del iPhone */
-.band{background:var(--band);color:var(--on-band);border-radius:0 0 18px 18px;padding:calc(12px + env(safe-area-inset-top)) 0 14px}
+.band{background:var(--band);color:var(--on-band);border-radius:0 0 18px 18px;padding:calc(12px + env(safe-area-inset-top) + min(24px,env(safe-area-inset-top)*.4)) 0 14px}
 .band-in{display:flex;flex-direction:column;gap:12px}
 .band .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mark{font:700 32px/1 var(--f-display);letter-spacing:.05em;text-transform:uppercase;margin:0}.mark i{font-style:normal;color:var(--gold)}

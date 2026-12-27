@@ -37,13 +37,14 @@ button:disabled{opacity:.4;cursor:default}
 #v-settings{gap:12px}#v-settings .card,#welcome{padding:16px;gap:12px}
 /* Cabecera. La franja fija evita que la hora del iPhone caiga sobre el contenido */
 .sb{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--band);z-index:5}
-.band{background:var(--band);color:var(--on-band);padding:calc(4px + env(safe-area-inset-top)) 0 8px}
+/* iOS difumina unos 38 px por debajo de la barra de la hora: la cabecera empieza donde acaba ese efecto */
+.band{background:var(--band);color:var(--on-band);padding:calc(4px + env(safe-area-inset-top) + min(27px,env(safe-area-inset-top)*.6)) 0 5px}
 .band-in{display:flex;flex-direction:column;gap:6px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mark{font:800 26px/1.1 var(--f);letter-spacing:-.035em;margin:0}.mark i{font-style:normal;color:var(--gold)}
 .hdr-r{display:flex;align-items:center;gap:12px;min-width:0}
 .sync{font-size:13px;color:var(--band-muted);text-align:right}.sync.off{color:var(--gold)}
-.gear{background:var(--seg);color:var(--on-band);width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+.gear{background:var(--seg);color:var(--on-band);width:32px;height:32px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
 .who{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:12px;padding:3px}
 .whoBtn{display:flex;align-items:center;justify-content:center;gap:9px;background:none;color:var(--on-band);font-size:15px;line-height:1;padding:0 8px;height:34px;border-radius:9.5px;min-width:0}
 .whoBtn .ico{color:var(--gold);flex:none}

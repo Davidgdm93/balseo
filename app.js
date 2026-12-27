@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.0.4';
+const VERSION='1.0.5';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -94,7 +94,8 @@ function dayMeta(date){
   const d=ds[0],c=String(d.code||'');
   if(d.type==='otro'&&/^\s*(layover|llegada)\b|\ben\s+[A-Z]{3}\b/i.test(c))return {k:'fly',l:(c.match(/\b[A-Z]{3}\b/g)||[]).find(x=>x!==base)||'✈'};
   if(d.type==='otro')return {k:'oth',l:(c.trim().split(/\s+/)[0]||'···').slice(0,3).toUpperCase()};
-  return {k:KIND[d.type]||'oth',l:{libre:'LI',sa:/^\s*RV\b/i.test(c)?'RV':'SA',imaginaria:'IMG',curso:'CUR',vuelo:'✈'}[d.type]||'···'};
+  if(d.type==='sa'&&/^\s*RV\b/i.test(c))return {k:'rv',l:'RV'};
+  return {k:KIND[d.type]||'oth',l:{libre:'LI',sa:'SA',imaginaria:'IMG',curso:'CUR',vuelo:'✈'}[d.type]||'···'};
 }
 function renderCal(){
   const y=ui.month.getFullYear(),mo=ui.month.getMonth(),pre=`${y}-${pad(mo+1)}-`,t=iso(today);
@@ -112,7 +113,7 @@ function renderCal(){
   $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: ${dm?f(dm):'-'}</span>`:'')+(tm?`<span>Total block: ${f(tm)}</span>`:'');
   const L=[['fly','Vuelo'],['off','Libre']];
   if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
-  L.push(['sa','SA / RV'],['oth','Otros']);
+  L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);
   $('#legend').innerHTML=L.map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('');
 }
 function legCode(date,l){

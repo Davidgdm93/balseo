@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.0.5';
+const VERSION='1.1.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -65,7 +65,7 @@ function compose(){
   local=store.get('local.'+ui.profile,{});local.prefs=local.prefs||{};local.hidden=local.hidden||{};local.codes=local.codes||{};
   const prefs={...PREFS,...(p.prefs||{}),...local.prefs},known=Object.keys(AIRLINES),a=(prefs.airlines||[]).filter(x=>known.includes(x));
   prefs.airlines=[...a,...known.filter(x=>!a.includes(x))];
-  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},prefs,hidden:local.hidden};
+  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs,hidden:local.hidden};
 }
 const nameOf=pid=>store.get('local.'+pid,{}).name||(pub&&pub.profiles&&pub.profiles[pid]&&pub.profiles[pid].name)||(pid==='p2'?'Azafata':'Piloto');
 const saveLocal=()=>store.set('local.'+ui.profile,local);
@@ -81,6 +81,8 @@ function pickRoute(){
   if(last)ui.route=last.to!==p.home?{from:last.to,to:p.home}:{from:p.home,to:p.base};
   else ui.route=ui.route||{from:p.base,to:p.home};
 }
+/* Viajes personales: {"AAAA-MM-DD":"SDR"}. Se suman a lo que ponga el roster ese día */
+const tripOf=date=>state.trips[date]||'';
 /* Clases u otros extras: el nombre y el horario vienen en los datos cifrados */
 const extraOf=date=>{const x=state.extras[date];return x&&pub&&pub.labels?pub.labels[x]||null:null};
 function dayMeta(date){
@@ -103,8 +105,8 @@ function renderCal(){
   const first=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
   let h=['L','M','X','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('')+'<div class="day blank"></div>'.repeat(first);
   for(let d=1;d<=n;d++){
-    const k=pre+pad(d),mt=dayMeta(k);
-    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':''}${k===ui.sel?' sel':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}"><span class="n">${d}</span><span class="l${mt&&mt.l.includes(' ')?' two':''}">${mt?esc(mt.l).replace(' ','<br>'):''}</span>${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
+    const k=pre+pad(d),mt=dayMeta(k),tr=tripOf(k);
+    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span><span class="l${mt&&mt.l.includes(' ')?' two':''}">${mt?esc(mt.l).replace(' ','<br>'):''}</span>${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}${tr?`<span class="tr">${esc(tr)}</span>`:''}</button>`;
   }
   $('#cal').innerHTML=h;
   let tm=0,dm=0;
@@ -114,7 +116,8 @@ function renderCal(){
   const L=[['fly','Vuelo'],['off','Libre']];
   if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
   L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);
-  $('#legend').innerHTML=L.map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('');
+  const T=[...new Set(Object.keys(state.trips).filter(k=>k.startsWith(pre)).map(tripOf))].filter(Boolean);
+  $('#legend').innerHTML=L.map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b> ${esc(AIRPORTS[c]||c)}</span>`).join('');
 }
 function legCode(date,l){
   const id=legKey(date,l),c=codeOf(date,l);
@@ -130,6 +133,7 @@ function renderDay(){
   else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours):''}</span></div>`;
   else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):x.type==='sa'&&/^\s*RV\b/i.test(x.code||'')?'Reserva (RV)':(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}`:''}</span>`).join('')}</div>`;
   else b=`<p class="muted">${pub?'Nada apuntado este día.':'Los rosters aparecerán aquí cuando actives tu clave.'}</p>`;
+  const tr=tripOf(date);if(tr)b=(ds.length||mt?b:'')+`<p class="trn">En ${esc(AIRPORTS[tr]||tr)}</p>`;
   $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}</h2><span class="eyebrow">${WD[d.getDay()]}</span></div>${b}`;
 }
 

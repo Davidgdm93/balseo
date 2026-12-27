@@ -79,8 +79,9 @@ button:disabled{opacity:.55;cursor:default}
 .day[class*=k-]{background:var(--k);border-color:transparent}
 .day.today .n{text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;text-underline-offset:2px}
 .day.sel{outline:2px solid var(--ink);outline-offset:1px}
-.day.trip{padding:2px 2px 3px}:root.pf-p2.pf-p2 .day.trip.k-fly{--trip:#8F2A00}.day.trip .n,.day .tr,.trk,.trn{color:var(--trip)}
-.day .tr{font:800 10px/1 var(--f-data);letter-spacing:.02em}.day.trip .l{min-height:0}.day.trip .l.two{font-size:9px;line-height:.95}
+:root.pf-p2.pf-p2 .day.trip.k-fly{--trip:#8F2A00}.day.trip .n,.day .tr,.trk,.trn{color:var(--trip)}
+.day .nt{display:flex;align-items:center;gap:2px;height:13px;max-width:100%;white-space:nowrap}
+.day .tr{font:800 9px/1 var(--f-data);letter-spacing:-.02em}
 .trk{font:800 11px/1 var(--f-data)}.trn{margin:4px 0 2px;font:700 14px/1.3 var(--f-data)}
 .blank{visibility:hidden}
 .tblock{display:flex;justify-content:space-between;gap:10px;font:400 11px/1.2 var(--f-data);color:var(--muted);min-height:13px}

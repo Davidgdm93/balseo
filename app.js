@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.1.0';
+const VERSION='1.1.1';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -106,7 +106,7 @@ function renderCal(){
   let h=['L','M','X','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('')+'<div class="day blank"></div>'.repeat(first);
   for(let d=1;d<=n;d++){
     const k=pre+pad(d),mt=dayMeta(k),tr=tripOf(k);
-    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span><span class="l${mt&&mt.l.includes(' ')?' two':''}">${mt?esc(mt.l).replace(' ','<br>'):''}</span>${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}${tr?`<span class="tr">${esc(tr)}</span>`:''}</button>`;
+    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}">${tr?`<span class="nt"><span class="n">${d}</span><span class="tr">${esc(tr)}</span></span>`:`<span class="n">${d}</span>`}<span class="l${mt&&mt.l.includes(' ')?' two':''}">${mt?esc(mt.l).replace(' ','<br>'):''}</span>${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
   }
   $('#cal').innerHTML=h;
   let tm=0,dm=0;

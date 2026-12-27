@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.1.0';
+const VERSION='2.2.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -10,7 +10,7 @@ const WD=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const TYPES={vuelo:'Vuelo',libre:'Libre',sa:'Sin actividad',imaginaria:'Imaginaria',curso:'Curso',otro:'Otro'};
 const KIND={vuelo:'fly',libre:'off',sa:'sa'};
-const PREFS={airlines:Object.keys(AIRLINES),bufferUX:60,bufferOther:90,calzos:30,firma:70,home:'VLC',base:'MAD',lowPrice:200,highPrice:360};
+const PREFS={airlines:Object.keys(AIRLINES),bufferUX:60,bufferOther:90,calzos:30,firma:70,home:'VLC',base:'MAD'};
 
 /* ---------- Utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -62,10 +62,10 @@ const ui={profile:store.get('profile','p1')==='p2'?'p2':'p1',view:'home',month:n
 /* Lo publicado manda; encima van los cambios hechos en este móvil. */
 function compose(){
   const p=(pub&&pub.profiles&&pub.profiles[ui.profile])||{};
-  local=store.get('local.'+ui.profile,{});local.prefs=local.prefs||{};local.hidden=local.hidden||{};local.codes=local.codes||{};
+  local=store.get('local.'+ui.profile,{});local.prefs=local.prefs||{};delete local.hidden;local.codes=local.codes||{};
   const prefs={...PREFS,...(p.prefs||{}),...local.prefs},known=Object.keys(AIRLINES),a=(prefs.airlines||[]).filter(x=>known.includes(x));
   prefs.airlines=[...a,...known.filter(x=>!a.includes(x))];
-  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs,hidden:local.hidden};
+  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs};
 }
 const nameOf=pid=>store.get('local.'+pid,{}).name||(pub&&pub.profiles&&pub.profiles[pid]&&pub.profiles[pid].name)||(pid==='p2'?'Azafata':'Piloto');
 const nice=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s;
@@ -111,7 +111,7 @@ function renderCal(){
   for(let d=1;d<=n;d++){
     const k=pre+pad(d),mt=M[d],tr=tripOf(k),col=(first+d-1)%7,g=grp(mt);if(mt)seen.add(mt.k);
     const a=!g||!col||grp(M[d-1])!==g,z=!g||col===6||grp(M[d+1])!==g;
-    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${a?' a':''}${z?' z':''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span>${tr?`<span class="tr">${esc(tr)}</span>`:''}${mt?`<span class="l${mt.l.includes(' ')?' two':''}">${esc(mt.l)}</span>`:''}${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
+    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${a?' a':''}${z?' z':''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span>${tr?`<span class="tr">${esc(tr)}</span>`:''}${mt?`<span class="l${mt.l.includes(' ')?' two':''}">${esc(mt.l).replace(' ','<br>')}</span>`:''}${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
   }
   $('#cal').className='cal';$('#cal').innerHTML=h;
   let tm=0,dm=0;
@@ -122,7 +122,7 @@ function renderCal(){
   if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
   L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);
   const T=[...new Set(Object.keys(state.trips).filter(k=>k.startsWith(pre)).map(tripOf))].filter(Boolean);
-  $('#legend').innerHTML=L.filter(([k])=>seen.has(k)).map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b> ${esc(AIRPORTS[c]||c)}</span>`).join('');
+  $('#legend').innerHTML=L.filter(([k])=>seen.has(k)).map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b></span>`).join('');
 }
 function legCode(date,l){
   const id=legKey(date,l),c=codeOf(date,l);
@@ -134,12 +134,12 @@ function legCode(date,l){
 function renderDay(){
   const date=ui.sel,d=new Date(date+'T12:00'),{ds,legs}=dayInfo(date),mt=dayMeta(date),P=state.prefs;
   let b='';
-  if(legs.length)b=`<ol class="legs">${legs.map((l,i)=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="h">${esc(l.dep)} – ${esc(l.arr)}</span><span class="xc">${i===0?`<span class="tx pres">Presentación ${hm(toMin(l.dep)-P.firma)}</span>`:''}${i===legs.length-1?`<span class="tx calz">Calzos ${hm(toMin(l.arr)+ +P.calzos)}</span>`:''}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>`;
+  if(legs.length)b=`<ol class="legs">${legs.map(l=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="h">${esc(l.dep)} – ${esc(l.arr)}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>`;
   else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours):''}</span></div>`;
   else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):x.type==='sa'&&/^\s*RV\b/i.test(x.code||'')?'Reserva (RV)':(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}`:''}</span>`).join('')}</div>`;
   else b=`<p class="muted">${pub?'Nada apuntado este día.':'Los rosters aparecerán aquí cuando actives tu clave.'}</p>`;
   const tr=tripOf(date);if(tr)b=(ds.length||mt?b:'')+`<p class="trn">En ${esc(AIRPORTS[tr]||tr)}</p>`;
-  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}</h2><span>${WD[d.getDay()]}</span></div>${b}`;
+  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}</h2><span>${legs.length?WD[d.getDay()].slice(0,3).toLowerCase():WD[d.getDay()]}</span>${legs.length?`<span class="xc"><span class="tx pres">Pres. ${hm(toMin(legs[0].dep)-P.firma)}</span><span class="tx calz">Calzos ${hm(toMin(legs[legs.length-1].arr)+ +P.calzos)}</span></span>`:''}</div>${b}`;
 }
 
 /* ---------- Balseo ---------- */
@@ -168,40 +168,36 @@ const link=(u,t)=>`<a class="act" href="${esc(u)}" target="_blank" rel="noopener
 function flightCard(f,best,ok,line){
   const dep=toMin(f.dep),arr=toMin(f.arr),fd=arr!=null?(arr<dep?arr+1440-dep:arr-dep):null,code=String(f.code);
   return `<article class="fl ${ACLS[f.airline]||''}${best?' best':''}${ok?'':' tight'}">
-<div class="fl-t"><b>${esc(f.dep)}</b><span class="ln">${fd!=null?dur(fd):''}</span><b class="ar">${esc(f.arr||'')}</b></div>
+<div class="fl-t"><b>${esc(f.dep)} – ${esc(f.arr||'')}</b>${fd!=null?`<span>${dur(fd)}</span>`:''}</div>
 <div class="fl-head"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></div>
-${best||line?`<div class="fl-sub">${best?'<span class="tag">Mejor opción</span>':''}${line?`<span>${line}</span>`:''}</div>`:''}
-<div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Ver puerta')}</div>
-<button class="x" type="button" data-hide="${esc(f.id)}" aria-label="Ocultar ${esc(code)} este día"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></article>`;
+<div class="fl-sub">${best?'<span class="tag">Mejor</span>':''}${line?`<span>${line}</span>`:''}</div>
+<div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Puerta')}</div></article>`;
 }
 function renderFlights(){
-  const {from,to}=ui.route,date=ui.sel,dow=new Date(date+'T12:00').getDay(),P=state.prefs,pr=P.airlines,hid=state.hidden[date]||[],l=landing(),land=l?toMin(l.arr):null;
+  const {from,to}=ui.route,date=ui.sel,dow=new Date(date+'T12:00').getDay(),P=state.prefs,pr=P.airlines,l=landing(),land=l?toMin(l.arr):null;
   const all=((flightsDoc&&flightsDoc.flights)||[]).filter(f=>f.from===from&&f.to===to&&toMin(f.dep)!=null&&(!f.date||f.date===date)&&(!Array.isArray(f.skip)||!f.skip.includes(date))&&(!Array.isArray(f.days)||!f.days.length||f.days.includes(dow))&&(!f.validFrom||date>=f.validFrom)&&(!f.validTo||date<=f.validTo));
-  const nh=all.filter(f=>hid.includes(f.id)).length;
-  const list=all.filter(f=>!hid.includes(f.id)).map(f=>{
+  const list=all.map(f=>{
     const dep=toMin(f.dep);if(!l)return {f,dep,ok:true,show:true,line:''};
     const i=pr.indexOf(f.airline),m=f.airline==='UX'?(+P.bufferUX||0):(+P.bufferOther||0),since=dep-land,ok=since>=m;
-    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'Sale':'Margen justo: sale'} ${dur(since)} después de aterrizar`};
+    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'':'Justo: '}${dur(since)} tras aterrizar`};
   }).filter(x=>x.show).sort((a,b)=>a.dep-b.dep);
   const ok=list.filter(x=>x.ok),best=l?ok.reduce((m,x)=>!m||x.score<m.score?x:m,null):null;
   let h='';
   if(!flightsDoc)h=`<div class="empty"><b>${ui.loading?'Cargando horarios…':'Aún no hay horarios en este móvil.'}</b><span>${ui.loading?'':'Abre la app una vez con conexión para descargarlos.'}</span></div>`;
   else if(!all.length)h=`<div class="empty"><b>No hay vuelos guardados para ${esc(from)} → ${esc(to)} este día.</b><span>Si el mes aún no está cargado, pídeselo a Claude en el chat.</span></div>`;
-  else if(!list.length)h=nh?`<div class="empty"><b>${nh===all.length?'Has ocultado todos los vuelos de este día.':'No quedan más vuelos a la vista este día.'}</b><button class="linkbtn" type="button" id="showHidden">Volver a mostrarlos</button></div>`:`<div class="empty"><b>Ya no quedan vuelos ${esc(from)} → ${esc(to)} después de aterrizar.</b><span>Mira el tren y el bus más abajo.</span></div>`;
+  else if(!list.length)h=`<div class="empty"><b>Ya no quedan vuelos ${esc(from)} → ${esc(to)} después de aterrizar.</b><span>Mira el tren y el bus más abajo.</span></div>`;
   else{
     h=`<div class="flg">${list.map(x=>flightCard(x.f,x===best,x.ok,x.line)).join('')}</div>`;
     if(!ok.length)h+=`<div class="empty"><b>Ningún vuelo con tu margen ese día.</b><span>Mira el tren y el bus más abajo.</span></div>`;
-    if(nh)h+=`<button class="linkbtn" type="button" id="showHidden">Mostrar ${nh} ${nh===1?'vuelo oculto':'vuelos ocultos'}</button>`;
   }
   $('#results').innerHTML=h;
 }
 function renderFoot(){
-  const P=state.prefs,lo=+P.lowPrice,hi=Math.max(lo,+P.highPrice),{from,to}=ui.route,A=AIRPORTS[from]||from,B=AIRPORTS[to]||to;
+  const {from,to}=ui.route,A=AIRPORTS[from]||from,B=AIRPORTS[to]||to;
   const T=[['Renfe','https://www.renfe.com/es/es']];if(HS.includes(from)&&HS.includes(to))T.push(['Iryo','https://iryo.eu/es/home'],['Ouigo','https://www.ouigo.com/es/']);
   const U=[['ALSA','https://www.alsa.es/']];if(from==='VLC'||to==='VLC')U.push(['Avanza','https://www.avanzabus.com/']);
   const maps=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(A)}&destination=${encodeURIComponent(B)}&travelmode=transit`;
-  $('#foot').innerHTML=`<details><summary>¿Cómo va de plazas?</summary><div class="scale"><span>Pulsa «Precio» y mira la tarifa más barata que queda a la venta:</span><span><i class="dot ok"></i>Menos de ${lo} €: va con mucho sitio</span><span><i class="dot warn"></i>De ${lo} a ${hi} €: debería haber sitio</span><span><i class="dot bad"></i>Más de ${hi} €: casi lleno o lleno</span></div></details>
-<div class="sep"></div><div class="gh"><span>Por tierra de ${esc(A)} a ${esc(B)}</span><a class="maplink" href="${esc(maps)}" target="_blank" rel="noopener">Ver en Maps</a></div>
+  $('#foot').innerHTML=`<div class="trip-h"><h2>Por tierra</h2><a class="maplink" href="${esc(maps)}" target="_blank" rel="noopener">Ver en Maps</a></div>
 <div class="grow"><span class="gl">Tren</span><div class="ground">${T.map(([t,u])=>link(u,t)).join('')}</div></div><div class="grow"><span class="gl">Autobús</span><div class="ground">${U.map(([t,u])=>link(u,t)).join('')}</div></div>
 <p class="fine">Horarios programados. Los retrasos no salen aquí: míralos en «En vivo» antes de ir al aeropuerto.</p>`;
 }
@@ -230,7 +226,7 @@ function renderData(){
 function renderSettings(){
   const p=state.prefs,o=s=>Object.entries(AIRPORTS).map(([k,v])=>`<option value="${k}"${k===s?' selected':''}>${k} · ${esc(v)}</option>`).join('');
   $('#pName').value=state.name;$('#pHome').innerHTML=o(p.home);$('#pBase').innerHTML=o(p.base);
-  $('#pBufUX').value=p.bufferUX;$('#pBufOther').value=p.bufferOther;$('#pLow').value=p.lowPrice;$('#pHigh').value=p.highPrice;
+  $('#pBufUX').value=p.bufferUX;$('#pBufOther').value=p.bufferOther;
   $('#prio').innerHTML=p.airlines.map((a,i,L)=>`<li class="${ACLS[a]||''}"><span class="pn">${i+1}</span><span class="nm"><span class="abadge">${a}</span>${esc(AIRLINES[a])}</span><button class="mini" type="button" data-mv="${i},-1" aria-label="Subir ${esc(AIRLINES[a])}"${i?'':' disabled'}>↑</button><button class="mini" type="button" data-mv="${i},1" aria-label="Bajar ${esc(AIRLINES[a])}"${i<L.length-1?'':' disabled'}>↓</button></li>`).join('');
   renderData();
 }
@@ -293,7 +289,6 @@ document.addEventListener('click',async e=>{
   if(ds.who){if(ds.who!==ui.profile){ui.profile=ds.who;store.set('profile',ds.who);ui.route=null;ui.codeEdit=null;renderAll()}return}
   if(ds.pair!=null){const i=+ds.pair,p=PAIRS[i],{from,to}=ui.route,on=(from===p[0]&&to===p[1])||(from===p[1]&&to===p[0]),n=on?[to,from]:(ui.pairDir[i]||p);
     ui.pairDir[i]=n;ui.route={from:n[0],to:n[1]};if(on)ui.flip=i;renderTrip();renderFlights();return renderFoot()}
-  if(ds.hide){(local.hidden[ui.sel]=local.hidden[ui.sel]||[]).push(ds.hide);saveLocal();return renderFlights()}
   if(ds.copyleg)return copy(ds.code,ds.copyleg,renderDay);
   if(ds.addcode){ui.codeEdit=ds.addcode;renderDay();const i=$('#legCode');if(i)i.focus();return}
   if(ds.savecode){const v=$('#legCode').value.replace(/\s+/g,'').toUpperCase().slice(0,8);if(v)local.codes[ds.savecode]=v;saveLocal();ui.codeEdit=null;return renderDay()}
@@ -303,7 +298,6 @@ document.addEventListener('click',async e=>{
     case 'back':return showView('home');
     case 'mPrev':case 'mNext':ui.month=new Date(ui.month.getFullYear(),ui.month.getMonth()+(b.id==='mNext'?1:-1),1);renderCal();slide(b.id==='mNext'?'nx':'pv');return;
     case 'mToday':today=new Date();ui.month=new Date(today.getFullYear(),today.getMonth(),1);ui.sel=iso(today);pickRoute();return renderHome();
-    case 'showHidden':delete local.hidden[ui.sel];saveLocal();return renderFlights();
     case 'refresh':return refresh(true);
     case 'anyway':ui.anyway=true;return renderWelcome();
     case 'doPaste':ui.paste=true;ui.keyMsg='';return renderWelcome();
@@ -318,7 +312,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('toggle',e=>{if(e.target.id==='moreRoutes')ui.moreOpen=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target,num=(lo,hi,def)=>{const n=+t.value;return t.value!==''&&isFinite(n)?Math.max(lo,Math.min(hi,n)):def};
-  const N={pBufUX:['bufferUX',0,240],pBufOther:['bufferOther',0,240],pLow:['lowPrice',20,1000],pHigh:['highPrice',20,1000]}[t.id];
+  const N={pBufUX:['bufferUX',0,240],pBufOther:['bufferOther',0,240]}[t.id];
   if(t.id==='pName'){local.name=t.value.trim().slice(0,24)||undefined;saveLocal();state.name=nameOf(ui.profile);return renderWho()}
   if(t.id==='pHome'||t.id==='pBase'){setPref(t.id==='pHome'?'home':'base',t.value);ui.route=null;pickRoute();return renderHome()}
   if(N){setPref(N[0],num(N[1],N[2],PREFS[N[0]]));t.value=state.prefs[N[0]];return renderHome()}

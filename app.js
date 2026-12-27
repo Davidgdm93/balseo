@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='1.1.1';
+const VERSION='2.0.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -68,6 +68,7 @@ function compose(){
   state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs,hidden:local.hidden};
 }
 const nameOf=pid=>store.get('local.'+pid,{}).name||(pub&&pub.profiles&&pub.profiles[pid]&&pub.profiles[pid].name)||(pid==='p2'?'Azafata':'Piloto');
+const nice=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s;
 const saveLocal=()=>store.set('local.'+ui.profile,local);
 function setPref(k,v){local.prefs[k]=v;state.prefs[k]=v;saveLocal()}
 const legKey=(date,l)=>[date,l.from,l.to,l.dep].join('|');
@@ -101,23 +102,27 @@ function dayMeta(date){
 }
 function renderCal(){
   const y=ui.month.getFullYear(),mo=ui.month.getMonth(),pre=`${y}-${pad(mo+1)}-`,t=iso(today);
-  $('#mTitle').textContent=`${MONTHS[mo]} ${y}`;
+  $('#mTitle').innerHTML=`${MONTHS[mo]} <span>${y}</span>`;
   const first=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate();
   let h=['L','M','X','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('')+'<div class="day blank"></div>'.repeat(first);
+  /* los días seguidos del mismo tipo se unen en una sola franja dentro de la semana */
+  const M=[];for(let d=1;d<=n;d++)M[d]=dayMeta(pre+pad(d));
+  const grp=x=>x?(x.k==='pm'?'off':x.k):'',seen=new Set();
   for(let d=1;d<=n;d++){
-    const k=pre+pad(d),mt=dayMeta(k),tr=tripOf(k);
-    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}">${tr?`<span class="nt"><span class="n">${d}</span><span class="tr">${esc(tr)}</span></span>`:`<span class="n">${d}</span>`}<span class="l${mt&&mt.l.includes(' ')?' two':''}">${mt?esc(mt.l).replace(' ','<br>'):''}</span>${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
+    const k=pre+pad(d),mt=M[d],tr=tripOf(k),col=(first+d-1)%7,g=grp(mt);if(mt)seen.add(mt.k);
+    const a=!col||grp(M[d-1])!==g,z=col===6||grp(M[d+1])!==g;
+    h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${k===t?' today':k<t?' past':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span>${tr?`<span class="tr">${esc(tr)}</span>`:''}${mt?`<span class="l${mt.l.includes(' ')?' two':''}${a?' a':''}${z?' z':''}">${esc(mt.l)}</span>`:''}${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
   }
-  $('#cal').innerHTML=h;
+  $('#cal').className='cal';$('#cal').innerHTML=h;
   let tm=0,dm=0;
   Object.keys(state.duties).forEach(k=>{if(k.startsWith(pre))state.duties[k].forEach(l=>{if(isLeg(l)&&!l.dh){tm+=legMin(l);if(k===ui.sel)dm+=legMin(l)}})});
   const f=m=>`${Math.floor(m/60)}:${pad(m%60)}`;
-  $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: ${dm?f(dm):'-'}</span>`:'')+(tm?`<span>Total block: ${f(tm)}</span>`:'');
+  $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: <b>${dm?f(dm):'–'}</b></span>`:'<span></span>')+(tm?`<span>Total del mes: <b>${f(tm)}</b></span>`:'');
   const L=[['fly','Vuelo'],['off','Libre']];
   if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
   L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);
   const T=[...new Set(Object.keys(state.trips).filter(k=>k.startsWith(pre)).map(tripOf))].filter(Boolean);
-  $('#legend').innerHTML=L.map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b> ${esc(AIRPORTS[c]||c)}</span>`).join('');
+  $('#legend').innerHTML=L.filter(([k])=>seen.has(k)||(k==='off'&&seen.has('pm'))).map(([k,t])=>`<span>${k==='pm'?'<b class="pmk">P</b>':`<i class="sw k-${k}"></i>`}${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b> ${esc(AIRPORTS[c]||c)}</span>`).join('');
 }
 function legCode(date,l){
   const id=legKey(date,l),c=codeOf(date,l);
@@ -129,12 +134,12 @@ function legCode(date,l){
 function renderDay(){
   const date=ui.sel,d=new Date(date+'T12:00'),{ds,legs}=dayInfo(date),mt=dayMeta(date),P=state.prefs;
   let b='';
-  if(legs.length)b=`<ol class="legs">${legs.map((l,i)=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="xc">${i===0?`<span class="tx pres" title="Presentación">${hm(toMin(l.dep)-P.firma)}</span>`:''}${i===legs.length-1?`<span class="tx calz" title="Calzos">${hm(toMin(l.arr)+ +P.calzos)}</span>`:''}</span><span>${esc(l.dep)}–${esc(l.arr)}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>`;
+  if(legs.length)b=`<ol class="legs">${legs.map((l,i)=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="h">${esc(l.dep)} – ${esc(l.arr)}</span><span class="xc">${i===0?`<span class="tx pres">Presentación ${hm(toMin(l.dep)-P.firma)}</span>`:''}${i===legs.length-1?`<span class="tx calz">Calzos ${hm(toMin(l.arr)+ +P.calzos)}</span>`:''}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>`;
   else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours):''}</span></div>`;
   else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):x.type==='sa'&&/^\s*RV\b/i.test(x.code||'')?'Reserva (RV)':(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}`:''}</span>`).join('')}</div>`;
   else b=`<p class="muted">${pub?'Nada apuntado este día.':'Los rosters aparecerán aquí cuando actives tu clave.'}</p>`;
   const tr=tripOf(date);if(tr)b=(ds.length||mt?b:'')+`<p class="trn">En ${esc(AIRPORTS[tr]||tr)}</p>`;
-  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} ${MONTHS[d.getMonth()].toLowerCase()}</h2><span class="eyebrow">${WD[d.getDay()]}</span></div>${b}`;
+  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}</h2><span>${WD[d.getDay()]}</span></div>${b}`;
 }
 
 /* ---------- Balseo ---------- */
@@ -163,11 +168,11 @@ const link=(u,t)=>`<a class="act" href="${esc(u)}" target="_blank" rel="noopener
 function flightCard(f,best,ok,line){
   const dep=toMin(f.dep),arr=toMin(f.arr),fd=arr!=null?(arr<dep?arr+1440-dep:arr-dep):null,code=String(f.code);
   return `<article class="fl ${ACLS[f.airline]||''}${best?' best':''}${ok?'':' tight'}">
-<div class="fl-time"><b>${esc(f.dep)}</b><span>${esc(f.arr||'')}</span>${fd!=null?`<em>${dur(fd)}</em>`:''}</div>
-<div class="fl-main"><div class="fl-head"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></div>
+<div class="fl-t"><b>${esc(f.dep)}</b><span class="ln">${fd!=null?dur(fd):''}</span><b class="ar">${esc(f.arr||'')}</b></div>
+<div class="fl-head"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></div>
 ${best||line?`<div class="fl-sub">${best?'<span class="tag">Mejor opción</span>':''}${line?`<span>${line}</span>`:''}</div>`:''}
-<div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Ver puerta')}</div></div>
-<button class="x" type="button" data-hide="${esc(f.id)}" aria-label="Ocultar ${esc(code)} este día">×</button></article>`;
+<div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Ver puerta')}</div>
+<button class="x" type="button" data-hide="${esc(f.id)}" aria-label="Ocultar ${esc(code)} este día"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></article>`;
 }
 function renderFlights(){
   const {from,to}=ui.route,date=ui.sel,dow=new Date(date+'T12:00').getDay(),P=state.prefs,pr=P.airlines,hid=state.hidden[date]||[],l=landing(),land=l?toMin(l.arr):null;
@@ -184,7 +189,7 @@ function renderFlights(){
   else if(!all.length)h=`<div class="empty"><b>No hay vuelos guardados para ${esc(from)} → ${esc(to)} este día.</b><span>Si el mes aún no está cargado, pídeselo a Claude en el chat.</span></div>`;
   else if(!list.length)h=nh?`<div class="empty"><b>${nh===all.length?'Has ocultado todos los vuelos de este día.':'No quedan más vuelos a la vista este día.'}</b><button class="linkbtn" type="button" id="showHidden">Volver a mostrarlos</button></div>`:`<div class="empty"><b>Ya no quedan vuelos ${esc(from)} → ${esc(to)} después de aterrizar.</b><span>Mira el tren y el bus más abajo.</span></div>`;
   else{
-    h=list.map(x=>flightCard(x.f,x===best,x.ok,x.line)).join('');
+    h=`<div class="flg">${list.map(x=>flightCard(x.f,x===best,x.ok,x.line)).join('')}</div>`;
     if(!ok.length)h+=`<div class="empty"><b>Ningún vuelo con tu margen ese día.</b><span>Mira el tren y el bus más abajo.</span></div>`;
     if(nh)h+=`<button class="linkbtn" type="button" id="showHidden">Mostrar ${nh} ${nh===1?'vuelo oculto':'vuelos ocultos'}</button>`;
   }
@@ -196,7 +201,7 @@ function renderFoot(){
   const U=[['ALSA','https://www.alsa.es/']];if(from==='VLC'||to==='VLC')U.push(['Avanza','https://www.avanzabus.com/']);
   const maps=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(A)}&destination=${encodeURIComponent(B)}&travelmode=transit`;
   $('#foot').innerHTML=`<details><summary>¿Cómo va de plazas?</summary><div class="scale"><span>Pulsa «Precio» y mira la tarifa más barata que queda a la venta:</span><span><i class="dot ok"></i>Menos de ${lo} €: va con mucho sitio</span><span><i class="dot warn"></i>De ${lo} a ${hi} €: debería haber sitio</span><span><i class="dot bad"></i>Más de ${hi} €: casi lleno o lleno</span></div></details>
-<div class="sep"></div><div class="gh"><span class="eyebrow">Por tierra · ${esc(A)} → ${esc(B)}</span><a class="maplink" href="${esc(maps)}" target="_blank" rel="noopener">Ver en Maps ↗</a></div>
+<div class="sep"></div><div class="gh"><span>Por tierra de ${esc(A)} a ${esc(B)}</span><a class="maplink" href="${esc(maps)}" target="_blank" rel="noopener">Ver en Maps</a></div>
 <div class="grow"><span class="gl">Tren</span><div class="ground">${T.map(([t,u])=>link(u,t)).join('')}</div></div><div class="grow"><span class="gl">Autobús</span><div class="ground">${U.map(([t,u])=>link(u,t)).join('')}</div></div>
 <p class="fine">Horarios programados. Los retrasos no salen aquí: míralos en «En vivo» antes de ir al aeropuerto.</p>`;
 }
@@ -232,7 +237,7 @@ function renderSettings(){
 const ICO={p1:'<span class="ico stripes" aria-hidden="true"><i></i><i></i><i></i></span>',p2:'<svg class="ico" viewBox="0 0 32 12" width="30" height="11" aria-hidden="true"><path fill="currentColor" d="M16 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM0 2h10l1 4-1 3H4l1.5-2.5H1.5zM32 2H22l-1 4 1 3h6l-1.5-2.5h4z"/></svg>'};
 function renderWho(){
   document.documentElement.classList.toggle('pf-p2',ui.profile==='p2');
-  $('#who').innerHTML=['p1','p2'].map(p=>`<button type="button" class="whoBtn" data-who="${p}" aria-pressed="${p===ui.profile}">${ICO[p]}<span>${esc(nameOf(p))}</span></button>`).join('');
+  $('#who').innerHTML=['p1','p2'].map(p=>`<button type="button" class="whoBtn" data-who="${p}" aria-pressed="${p===ui.profile}">${ICO[p]}<span>${esc(nice(nameOf(p)))}</span></button>`).join('');
 }
 function renderSync(){
   const off=!navigator.onLine||ui.netErr,s=$('#sync');document.documentElement.classList.toggle('offline',!navigator.onLine);
@@ -277,6 +282,11 @@ function copy(text,tag,after){
 }
 
 /* ---------- Eventos ---------- */
+function slide(c){const e=$('#cal');e.classList.remove('nx','pv');void e.offsetWidth;e.classList.add(c)}
+/* deslizar el calendario cambia de mes */
+let tch=null;
+$('.calcard').addEventListener('touchstart',e=>{tch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+$('.calcard').addEventListener('touchend',e=>{if(!tch)return;const p=e.changedTouches[0],x=p.clientX-tch[0],y=p.clientY-tch[1];tch=null;if(Math.abs(x)>55&&Math.abs(y)<40)$(x<0?'#mNext':'#mPrev').click()},{passive:true});
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.day){ui.sel=ds.day;ui.codeEdit=null;pickRoute();return renderHome()}
@@ -291,7 +301,7 @@ document.addEventListener('click',async e=>{
   switch(b.id){
     case 'openSettings':return showView(ui.view==='settings'?'home':'settings');
     case 'back':return showView('home');
-    case 'mPrev':case 'mNext':ui.month=new Date(ui.month.getFullYear(),ui.month.getMonth()+(b.id==='mNext'?1:-1),1);return renderCal();
+    case 'mPrev':case 'mNext':ui.month=new Date(ui.month.getFullYear(),ui.month.getMonth()+(b.id==='mNext'?1:-1),1);renderCal();slide(b.id==='mNext'?'nx':'pv');return;
     case 'mToday':today=new Date();ui.month=new Date(today.getFullYear(),today.getMonth(),1);ui.sel=iso(today);pickRoute();return renderHome();
     case 'showHidden':delete local.hidden[ui.sel];saveLocal();return renderFlights();
     case 'refresh':return refresh(true);

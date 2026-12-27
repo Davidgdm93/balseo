@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.2.1';
+const VERSION='2.3.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -57,7 +57,7 @@ let today=new Date();
 let key=store.get('key',null);
 let flightsDoc=store.get('flights',null),box=store.get('box',null),pub=null;
 let state={},local={};
-const ui={profile:store.get('profile','p1')==='p2'?'p2':'p1',view:'home',month:new Date(today.getFullYear(),today.getMonth(),1),sel:iso(today),route:null,pairDir:{},flip:null,moreOpen:false,copied:'',codeEdit:null,loading:false,netErr:false,lastTry:0,keyMsg:'',locked:'',paste:false,anyway:false};
+const ui={profile:store.get('profile','p1')==='p2'?'p2':'p1',view:'home',month:new Date(today.getFullYear(),today.getMonth(),1),sel:iso(today),route:null,pairDir:{},flip:null,copied:'',codeEdit:null,loading:false,netErr:false,lastTry:0,keyMsg:'',locked:'',paste:false,anyway:false};
 
 /* Lo publicado manda; encima van los cambios hechos en este móvil. */
 function compose(){
@@ -153,7 +153,7 @@ function renderTrip(){
   const btn=(p,i)=>{const on=is(p),[x,y]=on?[from,to]:(ui.pairDir[i]||p);
     return `<button type="button" class="pair${ui.flip===i?' flip':''}" data-pair="${i}" aria-pressed="${on}" aria-label="${esc(AIRPORTS[x])} a ${esc(AIRPORTS[y])}${on?'. Toca para invertir':''}"><span class="pr"><b>${x}</b><span class="arw">${PLANE}${SWAP}</span><b>${y}</b></span></button>`};
   const all=PAIRS.map(btn);ui.flip=null;
-  $('#favs').innerHTML=`<div class="pairs">${all.slice(0,MAIN).join('')}</div><details class="more" id="moreRoutes"${PAIRS.slice(MAIN).some(is)||ui.moreOpen?' open':''}><summary>Otras rutas</summary><div class="pairs pairs3">${all.slice(MAIN).join('')}</div></details>`;
+  $('#favs').innerHTML=`<div class="pairs">${all.slice(0,MAIN).join('')}</div><div class="pairs pairs3">${all.slice(MAIN).join('')}</div>`;
   $('#ctx').innerHTML=l?`Aterrizas en <b>${esc(from)}</b> a las <b>${esc(l.arr)}</b>. Margen: ${dur(+P.bufferUX||0)} con Air Europa y ${dur(+P.bufferOther||0)} con el resto.`:`Todas las salidas <b>${esc(from)} → ${esc(to)}</b> de este día.`;
 }
 function priceUrl(f){
@@ -168,7 +168,7 @@ const link=(u,t)=>`<a class="act" href="${esc(u)}" target="_blank" rel="noopener
 function flightCard(f,best,ok,line){
   const dep=toMin(f.dep),arr=toMin(f.arr),fd=arr!=null?(arr<dep?arr+1440-dep:arr-dep):null,code=String(f.code);
   return `<article class="fl ${ACLS[f.airline]||''}${best?' best':''}${ok?'':' tight'}">
-<div class="fl-t"><b>${esc(f.dep)} – ${esc(f.arr||'')}</b><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span>${fd!=null?`<span class="fl-d">${dur(fd)}</span>`:''}</div>
+<div class="fl-t"><span class="fl-w"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></span><b>${esc(f.dep)} – ${esc(f.arr||'')}</b><span class="fl-d">${fd!=null?dur(fd):''}</span></div>
 <div class="fl-sub">${best?'<span class="tag">Mejor</span>':''}${line?`<span>${line}</span>`:''}</div>
 <div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Puerta')}</div></article>`;
 }
@@ -178,7 +178,7 @@ function renderFlights(){
   const list=all.map(f=>{
     const dep=toMin(f.dep);if(!l)return {f,dep,ok:true,show:true,line:''};
     const i=pr.indexOf(f.airline),m=f.airline==='UX'?(+P.bufferUX||0):(+P.bufferOther||0),since=dep-land,ok=since>=m;
-    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'':'Justo: '}${dur(since)} tras aterrizar`};
+    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'':'Justo: '}${dur(since)} de margen`};
   }).filter(x=>x.show).sort((a,b)=>a.dep-b.dep);
   const ok=list.filter(x=>x.ok),best=l?ok.reduce((m,x)=>!m||x.score<m.score?x:m,null):null;
   let h='';
@@ -196,8 +196,7 @@ function renderFoot(){
   const T=[['Renfe','https://www.renfe.com/es/es']];if(HS.includes(from)&&HS.includes(to))T.push(['Iryo','https://iryo.eu/es/home'],['Ouigo','https://www.ouigo.com/es/']);
   const U=[['ALSA','https://www.alsa.es/']];if(from==='VLC'||to==='VLC')U.push(['Avanza','https://www.avanzabus.com/']);
   const maps=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(A)}&destination=${encodeURIComponent(B)}&travelmode=transit`;
-  $('#foot').innerHTML=`<div class="trip-h"><h2>Por tierra</h2><a class="maplink" href="${esc(maps)}" target="_blank" rel="noopener">Ver en Maps</a></div>
-<div class="grow"><span class="gl">Tren</span><div class="ground">${T.map(([t,u])=>link(u,t)).join('')}</div></div><div class="grow"><span class="gl">Autobús</span><div class="ground">${U.map(([t,u])=>link(u,t)).join('')}</div></div>
+  $('#foot').innerHTML=`<details id="ground"${ui.ground?' open':''}><summary><h2>Por tierra</h2></summary><div class="gbox"><div class="grow"><span class="gl">Tren</span><div class="ground">${T.map(([t,u])=>link(u,t)).join('')}</div></div><div class="grow"><span class="gl">Autobús</span><div class="ground">${U.map(([t,u])=>link(u,t)).join('')}</div></div><div class="grow"><span class="gl">Ruta</span><div class="ground">${link(maps,'Ver en Maps')}</div></div></div></details>
 <p class="fine">Horarios programados. Los retrasos no salen aquí: míralos en «En vivo» antes de ir al aeropuerto.</p>`;
 }
 
@@ -308,7 +307,7 @@ document.addEventListener('click',async e=>{
     case 'copySec':return copy(secCode(key),'sec',renderData);
   }
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='moreRoutes')ui.moreOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='ground')ui.ground=e.target.open},true);
 document.addEventListener('change',e=>{
   const t=e.target,num=(lo,hi,def)=>{const n=+t.value;return t.value!==''&&isFinite(n)?Math.max(lo,Math.min(hi,n)):def};
   const N={pBufUX:['bufferUX',0,240],pBufOther:['bufferOther',0,240]}[t.id];

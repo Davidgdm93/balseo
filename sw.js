@@ -1,5 +1,5 @@
 /* Guarda la app en el móvil para que abra sin conexión. Los datos los guarda app.js. */
-const V='2.2.0',SHELL='balseo-app-'+V;
+const V='2.2.1',SHELL='balseo-app-'+V;
 const FILES=['./','app.js','styles.css','manifest.webmanifest','icon.svg','icons/icon-180.png','icons/icon-192.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()));

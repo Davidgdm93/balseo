@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.2.0';
+const VERSION='2.2.1';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -80,7 +80,7 @@ function dayInfo(date){const ds=dayDuties(date),legs=ds.filter(isLeg);return {ds
 function pickRoute(){
   const {last}=dayInfo(ui.sel),p=state.prefs;
   if(last)ui.route=last.to!==p.home?{from:last.to,to:p.home}:{from:p.home,to:p.base};
-  else ui.route=ui.route||{from:p.base,to:p.home};
+  else if(!ui.route||!PAIRS.some(x=>x.includes(ui.route.from)&&x.includes(ui.route.to)))ui.route={from:p.base,to:p.home};
 }
 /* Viajes personales: {"AAAA-MM-DD":"SDR"}. Se suman a lo que ponga el roster ese día */
 const tripOf=date=>state.trips[date]||'';
@@ -168,8 +168,7 @@ const link=(u,t)=>`<a class="act" href="${esc(u)}" target="_blank" rel="noopener
 function flightCard(f,best,ok,line){
   const dep=toMin(f.dep),arr=toMin(f.arr),fd=arr!=null?(arr<dep?arr+1440-dep:arr-dep):null,code=String(f.code);
   return `<article class="fl ${ACLS[f.airline]||''}${best?' best':''}${ok?'':' tight'}">
-<div class="fl-t"><b>${esc(f.dep)} – ${esc(f.arr||'')}</b>${fd!=null?`<span>${dur(fd)}</span>`:''}</div>
-<div class="fl-head"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></div>
+<div class="fl-t"><b>${esc(f.dep)} – ${esc(f.arr||'')}</b><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span>${fd!=null?`<span class="fl-d">${dur(fd)}</span>`:''}</div>
 <div class="fl-sub">${best?'<span class="tag">Mejor</span>':''}${line?`<span>${line}</span>`:''}</div>
 <div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Puerta')}</div></article>`;
 }

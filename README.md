@@ -16,4 +16,4 @@ Subir el número en `VERSION` (`app.js`) y en `V` (`sw.js`): sin eso, los móvil
 
 ## Volver al diseño anterior
 
-La rama `version-1.1.1` guarda la app antes del rediseño 2.0. Para volver: recuperar de ella `index.html`, `styles.css`, `app.js` y `sw.js`, y poner en `VERSION` y `V` un número más alto que el publicado. No tocar `data/`.
+La rama `version-1.1.1` guarda la app antes del rediseño 2.0. La rama `version-2.0.0` guarda el rediseño en blanco y negro. Para volver: recuperar de ella `index.html`, `styles.css`, `app.js` y `sw.js`, y poner en `VERSION` y `V` un número más alto que el publicado. No tocar `data/`.

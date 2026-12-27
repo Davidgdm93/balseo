@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.3.2';
+const VERSION='2.4.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -131,15 +131,28 @@ function legCode(date,l){
   const ok=ui.copied===id;
   return `<span class="lc"><button class="lcode${ok?' done':''}" type="button" data-copyleg="${esc(id)}" data-code="${esc(c)}" aria-label="Copiar ${esc(c)}">${ok?'Copiado':esc(c)}</button></span>`;
 }
+/* Los rosters guardan todas las horas en hora de Madrid, también las de fuera. LT: hora local; si el día toca otro huso, LT MAD y debajo la hora de allí */
+const ZONES={'Europe/Lisbon':'LIS OPO FAO','Atlantic/Madeira':'FNC','Europe/London':'LHR LGW STN LTN MAN EDI BHX BRS','Europe/Dublin':'DUB','Atlantic/Canary':'LPA TFN TFS ACE FUE SPC GMZ VDE','Africa/Casablanca':'RAK CMN TNG FEZ AGA','Europe/Athens':'ATH SKG','Europe/Istanbul':'IST SAW','Europe/Bucharest':'OTP','Asia/Jerusalem':'TLV','Africa/Algiers':'ALG','Africa/Tunis':'TUN','Africa/Dakar':'DSS','Africa/Malabo':'SSG','Africa/Johannesburg':'JNB',
+  'America/Havana':'HAV','America/Cancun':'CUN','America/Santo_Domingo':'PUJ SDQ','America/Puerto_Rico':'SJU','America/New_York':'MIA JFK EWR','America/Panama':'PTY','America/Bogota':'BOG MDE CTG CLO','America/Lima':'LIM','America/Guayaquil':'UIO GYE','America/Caracas':'CCS','America/La_Paz':'VVI','America/Tegucigalpa':'SAP XPL','America/Guatemala':'GUA','America/El_Salvador':'SAL','America/Costa_Rica':'SJO','America/Bahia':'SSA','America/Sao_Paulo':'GRU GIG','America/Argentina/Buenos_Aires':'EZE','America/Argentina/Cordoba':'COR','America/Asuncion':'ASU','America/Montevideo':'MVD','America/Santiago':'SCL'};
+const TZ={};Object.keys(ZONES).forEach(z=>ZONES[z].split(' ').forEach(a=>{TZ[a]=z}));
+const SAME=new Set('MAD VLC BCN SDR BIO ALC AGP PMI IBZ MAH SVQ OVD VGO SCQ LCG GRX XRY RMU LEI MJV REU GRO LEN VLL SLM ZAZ PNA EAS VIT RJL BJZ ODB MLN JCU CDG ORY LYS MRS NCE TLS BOD NTE FCO MXP LIN BGY VCE BLQ NAP PSA TRN CTA PMO VRN FLR CAG OLB GVA ZRH BSL FRA MUC DUS BER HAM CGN STR AMS RTM EIN BRU CRL LUX VIE PRG BUD WAW KRK ZAG LJU BEG CPH ARN OSL GOT MLA TIA'.split(' '));
+const zoned=(ms,z)=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(new Date(ms)).forEach(x=>{p[x.type]=+x.value});return p};
+/* hora de Madrid (fecha, minutos desde las 0:00) convertida a la de otro aeropuerto */
+function localAt(date,min,ap){const [y,m,d]=date.split('-').map(Number),w=Date.UTC(y,m-1,d,0,min);let t=w;
+  for(let i=0;i<2;i++){const q=zoned(t,'Europe/Madrid');t+=w-Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute)}
+  const q=zoned(t,TZ[ap]);return pad(q.hour)+':'+pad(q.minute)+(q.day===d?'':' del día '+q.day)}
+function abroadNote(date,legs){const o=new Map(),add=(ap,t)=>{if(TZ[ap]){if(!o.has(ap))o.set(ap,[]);o.get(ap).push(t)}};
+  legs.forEach(l=>{const a=toMin(l.dep),b=toMin(l.arr);add(l.from,'sales a las '+localAt(date,a,l.from));add(l.to,'llegas a las '+localAt(date,b<a?b+1440:b,l.to))});
+  return [...o].map(([ap,t])=>`<p class="fine">En ${esc(AIRPORTS[ap]||ap)}, hora de allí: ${esc(t.join(' y '))}.</p>`).join('')}
 function renderDay(){
-  const date=ui.sel,d=new Date(date+'T12:00'),{ds,legs}=dayInfo(date),mt=dayMeta(date),P=state.prefs;
+  const date=ui.sel,d=new Date(date+'T12:00'),{ds,legs}=dayInfo(date),mt=dayMeta(date),P=state.prefs,out=legs.some(l=>!SAME.has(l.from)||!SAME.has(l.to)),LT=`<i class="lt">LT${out?' MAD':''}</i>`,LT2=`<i class="lt">LT${out?'<br>MAD':''}</i>`;
   let b='';
-  if(legs.length)b=`<ol class="legs">${legs.map(l=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="h">${esc(l.dep)} – ${esc(l.arr)}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>`;
-  else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours):''}</span></div>`;
-  else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):x.type==='sa'&&/^\s*RV\b/i.test(x.code||'')?'Reserva (RV)':(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}`:''}</span>`).join('')}</div>`;
+  if(legs.length)b=`<ol class="legs">${legs.map(l=>`<li><span class="r">${esc(l.from)} → ${esc(l.to)}${legCode(date,l)}</span><span class="h">${esc(l.dep)} – ${esc(l.arr)}${LT2}</span><span class="d">${(m=>m<60?m+'m':Math.floor(m/60)+'h'+pad(m%60))(legMin(l))}</span></li>`).join('')}</ol>${abroadNote(date,legs)}`;
+  else if(mt&&mt.k==='pm')b=`<div class="others"><span>Libre</span><span class="pmn">${esc(mt.ex.name)}${mt.ex.hours?' de '+esc(mt.ex.hours)+LT:''}</span></div>`;
+  else if(ds.length)b=`<div class="others">${ds.map(x=>`<span>${esc(x.type==='otro'?(x.code||'Otro'):x.type==='sa'&&/^\s*RV\b/i.test(x.code||'')?'Reserva (RV)':(TYPES[x.type]||'Otro')+(x.type==='curso'&&x.code?' '+x.code:''))}${x.dep?` · ${esc(x.dep)}${x.arr?'–'+esc(x.arr):''}${LT}`:''}</span>`).join('')}</div>`;
   else b=`<p class="muted">${pub?'Nada apuntado este día.':'Los rosters aparecerán aquí cuando actives tu clave.'}</p>`;
   const tr=tripOf(date);if(tr)b=(ds.length||mt?b:'')+`<p class="trn">En ${esc(AIRPORTS[tr]||tr)}</p>`;
-  $('#dayCard').innerHTML=`<div class="dh"><h2>${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}</h2><span>${legs.length?WD[d.getDay()].slice(0,3).toLowerCase():WD[d.getDay()]}</span>${legs.length?`<span class="xc"><span class="tx pres">Pres. ${hm(toMin(legs[0].dep)-P.firma)}</span><span class="tx calz">Calzos ${hm(toMin(legs[legs.length-1].arr)+ +P.calzos)}</span></span>`:''}</div>${b}`;
+  $('#dayCard').innerHTML=`<div class="dh">${legs.length?`<h2>${WD[d.getDay()].slice(0,3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3).toLowerCase()}</h2>`:`<h2>${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()}</h2><span>${WD[d.getDay()]}</span>`}${legs.length?`<span class="xc"><span class="tx pres">Pres. ${hm(toMin(legs[0].dep)-P.firma)}${LT}</span><span class="tx calz">Calzos ${hm(toMin(legs[legs.length-1].arr)+ +P.calzos)}${LT}</span></span>`:''}</div>${b}`;
 }
 
 /* ---------- Balseo ---------- */
@@ -154,7 +167,7 @@ function renderTrip(){
     return `<button type="button" class="pair${ui.flip===i?' flip':''}" data-pair="${i}" aria-pressed="${on}" aria-label="${esc(AIRPORTS[x])} a ${esc(AIRPORTS[y])}${on?'. Toca para invertir':''}"><span class="pr"><b>${x}</b><span class="arw">${PLANE}${SWAP}</span><b>${y}</b></span></button>`};
   const all=PAIRS.map(btn);ui.flip=null;
   $('#favs').innerHTML=`<div class="pairs">${all.slice(0,MAIN).join('')}</div><div class="pairs pairs3">${all.slice(MAIN).join('')}</div>`;
-  $('#ctx').innerHTML=l?`Aterrizas en <b>${esc(from)}</b> a las <b>${esc(l.arr)}</b>. Margen: ${dur(+P.bufferUX||0)} con Air Europa y ${dur(+P.bufferOther||0)} con el resto.`:`Todas las salidas <b>${esc(from)} → ${esc(to)}</b> de este día.`;
+  $('#ctx').innerHTML=l?`Aterrizas en <b>${esc(from)}</b> a las <b>${esc(l.arr)}</b> LT. Margen: ${dur(+P.bufferUX||0)} con Air Europa y ${dur(+P.bufferOther||0)} con el resto.`:`Todas las salidas <b>${esc(from)} → ${esc(to)}</b> de este día.`;
 }
 function priceUrl(f){
   const mk=String(f.code).slice(0,2),date=ui.sel,[y,m,d]=date.split('-');
@@ -168,7 +181,7 @@ const link=(u,t)=>`<a class="act" href="${esc(u)}" target="_blank" rel="noopener
 function flightCard(f,best,ok,line){
   const dep=toMin(f.dep),arr=toMin(f.arr),fd=arr!=null?(arr<dep?arr+1440-dep:arr-dep):null,code=String(f.code);
   return `<article class="fl ${ACLS[f.airline]||''}${best?' best':''}${ok?'':' tight'}">
-<div class="fl-t"><span class="fl-w"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></span><b>${esc(f.dep)} – ${esc(f.arr||'')}</b><span class="fl-d">${fd!=null?dur(fd):''}</span></div>
+<div class="fl-t"><span class="fl-w"><span class="abadge">${esc(f.airline)}</span><span class="fl-air">${esc(AIRLINES[f.airline]||f.airline)}</span><span class="fl-code">${esc(code)}</span></span><b>${esc(f.dep)} – ${esc(f.arr||'')}<i class="lt">LT</i></b><span class="fl-d">${fd!=null?dur(fd):''}</span></div>
 <div class="fl-sub">${best?'<span class="tag">Mejor</span>':''}${line?`<span>${line}</span>`:''}</div>
 <div class="acts">${link('https://www.flightradar24.com/data/flights/'+encodeURIComponent(code.toLowerCase()),'En vivo')}${link(priceUrl(f),'Precio')}${link('https://www.google.com/search?hl=es&q='+encodeURIComponent(code.replace(/\s+/g,'').toUpperCase()),'Puerta')}</div></article>`;
 }

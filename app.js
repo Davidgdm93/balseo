@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.5.0';
+const VERSION='2.6.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -171,7 +171,7 @@ function renderTrip(){
     return `<button type="button" class="pair${ui.flip===i?' flip':''}" data-pair="${i}" aria-pressed="${on}" aria-label="${esc(AIRPORTS[x])} a ${esc(AIRPORTS[y])}${on?'. Toca para invertir':''}"><span class="pr"><b>${x}</b><span class="arw">${PLANE}${SWAP}</span><b>${y}</b></span></button>`};
   const all=PAIRS.map(btn);ui.flip=null;
   $('#favs').innerHTML=`<div class="pairs">${all.slice(0,MAIN).join('')}</div><div class="pairs pairs3">${all.slice(MAIN).join('')}</div>`;
-  $('#ctx').innerHTML=l?`Aterrizas en <b>${esc(from)}</b> a las <b>${esc(l.arr)}${mark(landsNext())}</b> LT. Margen: ${dur(+P.bufferUX||0)} con Air Europa y ${dur(+P.bufferOther||0)} con el resto.`:`Todas las salidas <b>${esc(from)} → ${esc(to)}</b> de este día.`;
+  $('#ctx').innerHTML=l?`Aterrizas en <b>${esc(from)}</b> a las <b>${esc(l.arr)}${mark(landsNext())}</b> LT. Prioridad desde ahí: ${+P.bufferUX||0} min con Air Europa y ${+P.bufferOther||0} con el resto.`:`Todas las salidas <b>${esc(from)} → ${esc(to)}</b> de este día.`;
 }
 function priceUrl(f){
   const mk=String(f.code).slice(0,2),date=tripDay(),[y,m,d]=date.split('-');
@@ -194,8 +194,8 @@ function renderFlights(){
   const all=((flightsDoc&&flightsDoc.flights)||[]).filter(f=>f.from===from&&f.to===to&&toMin(f.dep)!=null&&(!f.date||f.date===date)&&(!Array.isArray(f.skip)||!f.skip.includes(date))&&(!Array.isArray(f.days)||!f.days.length||f.days.includes(dow))&&(!f.validFrom||date>=f.validFrom)&&(!f.validTo||date<=f.validTo));
   const list=all.map(f=>{
     const dep=toMin(f.dep);if(!l)return {f,dep,ok:true,show:true,line:''};
-    const i=pr.indexOf(f.airline),m=f.airline==='UX'?(+P.bufferUX||0):(+P.bufferOther||0),since=dep-land,ok=since>=m;
-    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'':'Justo: '}${dur(since)} de margen`};
+    const i=pr.indexOf(f.airline),m=f.airline==='UX'?(+P.bufferUX||0):(+P.bufferOther||0),since=dep-land,ok=since>=m,free=since-(+P.calzos||0); /* la prioridad cuenta desde el aterrizaje; el margen que se ve, desde calzos */
+    return {f,dep,ok,show:since>=0,score:(i<0?pr.length:i)*90+since-m,line:`${ok?'Calzos':'Justo: calzos'} ${free<0?'−':'+'}${dur(Math.abs(free))}`};
   }).filter(x=>x.show).sort((a,b)=>a.dep-b.dep);
   const ok=list.filter(x=>x.ok),best=l?ok.reduce((m,x)=>!m||x.score<m.score?x:m,null):null;
   let h='';

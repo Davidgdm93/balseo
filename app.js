@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.7.0';
+const VERSION='2.8.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -65,7 +65,7 @@ function compose(){
   local=store.get('local.'+ui.profile,{});local.prefs=local.prefs||{};delete local.hidden;local.codes=local.codes||{};
   const prefs={...PREFS,...(p.prefs||{}),...local.prefs},known=Object.keys(AIRLINES),a=(prefs.airlines||[]).filter(x=>known.includes(x));
   prefs.airlines=[...a,...known.filter(x=>!a.includes(x))];
-  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},rate:p.tarifa||null,prefs};
+  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs};
 }
 const nameOf=pid=>store.get('local.'+pid,{}).name||(pub&&pub.profiles&&pub.profiles[pid]&&pub.profiles[pid].name)||(pid==='p2'?'Azafata':'Piloto');
 const nice=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s;
@@ -100,10 +100,17 @@ function dayMeta(date){
   if(d.type==='sa'&&/^\s*RV\b/i.test(c))return {k:'rv',l:'RV'};
   return {k:KIND[d.type]||'oth',l:{libre:'LI',sa:'SA',imaginaria:'IMG',curso:'CUR',vuelo:'✈'}[d.type]||'···'};
 }
-/* Bruto de un día de vuelo: horas de block, plus nocturno (22:00 a 6:00) y dieta. Los importes ({hv,nf,dieta}) vienen en los datos cifrados; sin ellos no se enseña nada */
+/* Bruto de cada día del piloto. Los importes se pegan en Ajustes y se guardan solo en este móvil: nunca van en los datos publicados, que se abren con la clave compartida */
+const PAYC='BALSEO-IMPORTES-',PAYK=['hv','nf','dieta','curso','vac','imag'];
+function readPay(t){
+  t=String(t||'').replace(/\s+/g,'');const i=t.indexOf(PAYC);if(i<0)return null;
+  const v=t.slice(i+PAYC.length).split('/').map(x=>x===''?NaN:+x);
+  return v.length===PAYK.length&&v.every(x=>isFinite(x)&&x>=0)?Object.fromEntries(PAYK.map((k,n)=>[k,v[n]])):null;
+}
 function dayPay(date){
-  const {legs}=dayInfo(date),R=state.rate;if(!R||!legs.length)return null;
-  let b=0,n=0;legTimes(legs).forEach(([a,z],i)=>{if(legs[i].dh)return;b+=z-a;for(const [x,y] of [[0,360],[1320,1800],[2760,3240]])n+=Math.max(0,Math.min(z,y)-Math.max(a,x))});
+  const {ds,legs}=dayInfo(date),R=ui.profile==='p1'?store.get('importes',null):null;if(!R||!ds.length)return null;
+  if(!legs.length){const d=ds[0],v=d.type==='curso'?R.curso:d.type==='imaginaria'?R.imag:d.type==='otro'&&/^\s*VA\b/i.test(d.code||'')?R.vac:0;return v||null}
+  let b=0,n=0;legTimes(legs).forEach(([a,z],i)=>{if(legs[i].dh)return;b+=z-a;for(const [x,y] of [[0,360],[1320,1800],[2760,3240]])n+=Math.max(0,Math.min(z,y)-Math.max(a,x))}); /* nocturno: de 22:00 a 6:00 */
   return (b+n*(R.nf-1))/60*R.hv+R.dieta;
 }
 function renderCal(){
@@ -244,12 +251,16 @@ function renderData(){
   $('#keyCard').hidden=!key;
   $('#ver').textContent='Balseo '+VERSION;
 }
+function renderPay(){
+  const c=$('#payCard'),on=!!store.get('importes',null);c.hidden=ui.profile!=='p1';
+  c.innerHTML=`<details${ui.payOpen?' open':''}><summary>Importes</summary>${on?'<p class="small muted">Activados solo en este móvil.</p><button type="button" id="payOff">Quitar de este móvil</button>':`<textarea id="payIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Código de importes" placeholder="Pega aquí tu código"></textarea>${ui.payMsg?`<p class="err">${esc(ui.payMsg)}</p>`:''}<button class="primary" type="button" id="payOn">Activar en este móvil</button>`}</details>`;
+}
 function renderSettings(){
   const p=state.prefs,o=s=>Object.entries(AIRPORTS).map(([k,v])=>`<option value="${k}"${k===s?' selected':''}>${k} · ${esc(v)}</option>`).join('');
   $('#pName').value=state.name;$('#pHome').innerHTML=o(p.home);$('#pBase').innerHTML=o(p.base);
   $('#pBufUX').value=p.bufferUX;$('#pBufOther').value=p.bufferOther;
   $('#prio').innerHTML=p.airlines.map((a,i,L)=>`<li class="${ACLS[a]||''}"><span class="pn">${i+1}</span><span class="nm"><span class="abadge">${a}</span>${esc(AIRLINES[a])}</span><button class="mini" type="button" data-mv="${i},-1" aria-label="Subir ${esc(AIRLINES[a])}"${i?'':' disabled'}>↑</button><button class="mini" type="button" data-mv="${i},1" aria-label="Bajar ${esc(AIRLINES[a])}"${i<L.length-1?'':' disabled'}>↓</button></li>`).join('');
-  renderData();
+  renderData();if(!($('#payIn')&&$('#payIn').value&&ui.profile==='p1'))renderPay();
 }
 const ICO={p1:'<span class="ico stripes" aria-hidden="true"><i></i><i></i><i></i></span>',p2:'<svg class="ico" viewBox="0 0 32 12" width="30" height="11" aria-hidden="true"><path fill="currentColor" d="M16 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM0 2h10l1 4-1 3H4l1.5-2.5H1.5zM32 2H22l-1 4 1 3h6l-1.5-2.5h4z"/></svg>'};
 function renderWho(){
@@ -326,6 +337,8 @@ document.addEventListener('click',async e=>{
     case 'mkKey':b.disabled=true;try{return await setKey(await newKey())}catch(x){ui.keyMsg='No se ha podido crear la clave en este móvil.';return renderWelcome()}
     case 'useSec':try{return await setKey(await readSecret($('#secIn').value))}catch(x){const v=$('#secIn').value;ui.keyMsg=v.includes(PUB)?'Ese es el código público. Necesitas la clave: Ajustes, «Copiar clave para el otro móvil».':'Esa clave no es válida. Cópiala entera desde el otro móvil.';return renderWelcome()}
     case 'resetKey':store.del('key');key=null;await unlock();return renderAll();
+    case 'payOn':{const r=readPay($('#payIn').value);ui.payOpen=true;ui.payMsg=!r?'Ese código no es válido. Cópialo entero.':store.set('importes',r)?'':'Este móvil no deja guardar los importes.';renderPay();return renderCal()}
+    case 'payOff':store.del('importes');ui.payMsg='';renderPay();return renderCal();
     case 'copyPub':return copy(pubCode(key),'pub',()=>{renderWelcome();if(ui.view==='settings')renderData()});
     case 'copySec':return copy(secCode(key),'sec',renderData);
   }

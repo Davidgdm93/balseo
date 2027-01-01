@@ -9,7 +9,7 @@ App web instalable que funciona sin conexión.
 - `data/rosters.json` va siempre cifrado con el código público guardado en `data/codigo-publico.txt`. Nunca subir rosters, nombres ni etiquetas sin cifrar.
 - Las etiquetas de los extras se pasan en la variable `LABELS`.
 - Viajes personales: campo `viajes` del perfil (`p1` o `p2`) en la colección rosters, `{"AAAA-MM-DD":"SDR"}`. Se suman a lo que ponga el roster ese día y salen en naranja.
-- Lo que se gana cada día de vuelo: campo `tarifa` del perfil en la colección rosters, `{"hv":…,"nf":…,"dieta":…}` (hora de vuelo, factor nocturno y dieta, los mismos importes que usa Pre nómina). Si cambia el convenio, cambiarlo también ahí. Sin ese campo no sale el importe. Nunca escribir los importes en el repositorio.
+- Lo que se gana cada día: los importes NUNCA van en los datos publicados ni en el repositorio, porque la clave se comparte. Viven solo en el móvil donde se pega en Ajustes > Importes el código `BALSEO-IMPORTES-hv/nf/dieta/curso/vac/imag` (importes del convenio que usa Pre nómina, con punto decimal). Si cambia el convenio, pasar el código nuevo por el chat privado.
 
 ## Publicar una versión nueva de la app
 

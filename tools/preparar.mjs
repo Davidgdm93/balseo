@@ -14,7 +14,7 @@ writeFileSync(out+'/flights.json',JSON.stringify({updated:upd,flights}).replace(
 if(pub==='-'){writeFileSync(out+'/rosters.json','{"v":1}\n');process.exit()}
 const [x,y]=pub.trim().replace('BALSEO-PUBLICO-','').split('.');
 const profiles={};
-for(const r of rows(rf)){const {name,duties,extras,viajes,prefs}=r.data;profiles[r.id]={name,duties,extras,viajes,prefs}}
+for(const r of rows(rf)){const {name,duties,extras,viajes,prefs,tarifa}=r.data;profiles[r.id]={name,duties,extras,viajes,prefs,tarifa}}
 const labels=JSON.parse(process.env.LABELS||'{}'); // {"clave":{"name":"…","hours":"…"}}: textos privados, nunca en el repositorio
 const plain=new TextEncoder().encode(JSON.stringify({v:1,updated:new Date().toISOString(),labels,profiles}));
 const EC={name:'ECDH',namedCurve:'P-256'};

@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.6.0';
+const VERSION='2.7.0';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -65,7 +65,7 @@ function compose(){
   local=store.get('local.'+ui.profile,{});local.prefs=local.prefs||{};delete local.hidden;local.codes=local.codes||{};
   const prefs={...PREFS,...(p.prefs||{}),...local.prefs},known=Object.keys(AIRLINES),a=(prefs.airlines||[]).filter(x=>known.includes(x));
   prefs.airlines=[...a,...known.filter(x=>!a.includes(x))];
-  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},prefs};
+  state={name:nameOf(ui.profile),duties:p.duties||{},extras:p.extras||{},trips:p.viajes||{},rate:p.tarifa||null,prefs};
 }
 const nameOf=pid=>store.get('local.'+pid,{}).name||(pub&&pub.profiles&&pub.profiles[pid]&&pub.profiles[pid].name)||(pid==='p2'?'Azafata':'Piloto');
 const nice=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s;
@@ -100,6 +100,12 @@ function dayMeta(date){
   if(d.type==='sa'&&/^\s*RV\b/i.test(c))return {k:'rv',l:'RV'};
   return {k:KIND[d.type]||'oth',l:{libre:'LI',sa:'SA',imaginaria:'IMG',curso:'CUR',vuelo:'✈'}[d.type]||'···'};
 }
+/* Bruto de un día de vuelo: horas de block, plus nocturno (22:00 a 6:00) y dieta. Los importes ({hv,nf,dieta}) vienen en los datos cifrados; sin ellos no se enseña nada */
+function dayPay(date){
+  const {legs}=dayInfo(date),R=state.rate;if(!R||!legs.length)return null;
+  let b=0,n=0;legTimes(legs).forEach(([a,z],i)=>{if(legs[i].dh)return;b+=z-a;for(const [x,y] of [[0,360],[1320,1800],[2760,3240]])n+=Math.max(0,Math.min(z,y)-Math.max(a,x))});
+  return (b+n*(R.nf-1))/60*R.hv+R.dieta;
+}
 function renderCal(){
   const y=ui.month.getFullYear(),mo=ui.month.getMonth(),pre=`${y}-${pad(mo+1)}-`,t=iso(today);
   $('#mTitle').innerHTML=`${MONTHS[mo]} <span>${y}</span>`;
@@ -116,8 +122,8 @@ function renderCal(){
   $('#cal').className='cal';$('#cal').innerHTML=h;
   let tm=0,dm=0;
   Object.keys(state.duties).forEach(k=>{if(k.startsWith(pre))state.duties[k].forEach(l=>{if(isLeg(l)&&!l.dh){tm+=legMin(l);if(k===ui.sel)dm+=legMin(l)}})});
-  const f=m=>`${Math.floor(m/60)}:${pad(m%60)}`;
-  $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: <b>${dm?f(dm):'–'}</b></span>`:'<span></span>')+(tm?`<span>Total del mes: <b>${f(tm)}</b></span>`:'');
+  const f=m=>`${Math.floor(m/60)}:${pad(m%60)}`,pay=dayPay(ui.sel);
+  $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: <b>${dm?f(dm):'–'}</b>${pay!=null?` <span class="pay">(${Math.round(pay)} €)</span>`:''}</span>`:'<span></span>')+(tm?`<span>Total del mes: <b>${f(tm)}</b></span>`:'');
   const L=[['fly','Vuelo'],['off','Libre']];
   if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
   L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);

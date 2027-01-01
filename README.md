@@ -9,6 +9,7 @@ App web instalable que funciona sin conexión.
 - `data/rosters.json` va siempre cifrado con el código público guardado en `data/codigo-publico.txt`. Nunca subir rosters, nombres ni etiquetas sin cifrar.
 - Las etiquetas de los extras se pasan en la variable `LABELS`.
 - Viajes personales: campo `viajes` del perfil (`p1` o `p2`) en la colección rosters, `{"AAAA-MM-DD":"SDR"}`. Se suman a lo que ponga el roster ese día y salen en naranja.
+- Lo que se gana cada día de vuelo: campo `tarifa` del perfil en la colección rosters, `{"hv":…,"nf":…,"dieta":…}` (hora de vuelo, factor nocturno y dieta, los mismos importes que usa Pre nómina). Si cambia el convenio, cambiarlo también ahí. Sin ese campo no sale el importe. Nunca escribir los importes en el repositorio.
 
 ## Publicar una versión nueva de la app
 

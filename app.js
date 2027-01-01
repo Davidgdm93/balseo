@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- Constantes ---------- */
-const VERSION='2.8.0';
+const VERSION='2.8.1';
 const AIRPORTS={MAD:'Madrid',VLC:'Valencia',SDR:'Santander',BIO:'Bilbao',BCN:'Barcelona',ALC:'Alicante',AGP:'Málaga',SVQ:'Sevilla',OVD:'Asturias',LCG:'A Coruña',VGO:'Vigo',SCQ:'Santiago',GRX:'Granada',ZAZ:'Zaragoza',LEI:'Almería',XRY:'Jerez',PMI:'Palma',IBZ:'Ibiza',MAH:'Menorca',LPA:'Gran Canaria',TFN:'Tenerife Norte',TFS:'Tenerife Sur',ACE:'Lanzarote',FUE:'Fuerteventura'};
 const HS=['MAD','VLC','BCN','ALC','SVQ','AGP','ZAZ'];
 const AIRLINES={UX:'Air Europa',IB:'Iberia',YW:'Air Nostrum',I2:'Iberia Express',VY:'Vueling',V7:'Volotea',FR:'Ryanair',NT:'Binter',W4:'Wizz Air'};
@@ -120,9 +120,9 @@ function renderCal(){
   let h=['L','M','X','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('')+'<div class="day blank"></div>'.repeat(first);
   /* los días seguidos del mismo tipo forman un solo bloque dentro de la semana */
   const M=[];for(let d=1;d<=n;d++)M[d]=dayMeta(pre+pad(d));
-  const grp=x=>x?x.k:'',seen=new Set();
+  const grp=x=>x?x.k:'';
   for(let d=1;d<=n;d++){
-    const k=pre+pad(d),mt=M[d],tr=tripOf(k),col=(first+d-1)%7,g=grp(mt);if(mt)seen.add(mt.k);
+    const k=pre+pad(d),mt=M[d],tr=tripOf(k),col=(first+d-1)%7,g=grp(mt);
     const a=!g||!col||grp(M[d-1])!==g,z=!g||col===6||grp(M[d+1])!==g;
     h+=`<button type="button" class="day${mt?' k-'+mt.k:''}${a?' a':''}${z?' z':''}${k===t?' today':''}${k===ui.sel?' sel':''}${tr?' trip':''}" data-day="${k}" aria-pressed="${k===ui.sel}" aria-label="${d} de ${MONTHS[mo]}${mt?', '+esc(mt.l):''}${mt&&mt.sub?', '+esc(mt.sub):''}${tr?', viaje a '+esc(AIRPORTS[tr]||tr):''}"><span class="n">${d}</span>${tr?`<span class="tr">${esc(tr)}</span>`:''}${mt?`<span class="l${mt.l.includes(' ')?' two':''}">${esc(mt.l).replace(' ','<br>')}</span>`:''}${mt&&mt.sub?`<span class="sub">${esc(mt.sub)}</span>`:''}</button>`;
   }
@@ -131,11 +131,6 @@ function renderCal(){
   Object.keys(state.duties).forEach(k=>{if(k.startsWith(pre))state.duties[k].forEach(l=>{if(isLeg(l)&&!l.dh){tm+=legMin(l);if(k===ui.sel)dm+=legMin(l)}})});
   const f=m=>`${Math.floor(m/60)}:${pad(m%60)}`,pay=dayPay(ui.sel);
   $('#tBlock').innerHTML=(ui.sel.startsWith(pre)?`<span>Block día ${+ui.sel.slice(8)}: <b>${dm?f(dm):'–'}</b>${pay!=null?` <span class="pay">(${Math.round(pay)} €)</span>`:''}</span>`:'<span></span>')+(tm?`<span>Total del mes: <b>${f(tm)}</b></span>`:'');
-  const L=[['fly','Vuelo'],['off','Libre']];
-  if(pub&&pub.labels)Object.values(pub.labels).forEach(x=>{if(ui.profile==='p1')L.push(['pm',x.name])});
-  L.push(['sa','SA'],['rv','Reserva'],['oth','Otros']);
-  const T=[...new Set(Object.keys(state.trips).filter(k=>k.startsWith(pre)).map(tripOf))].filter(Boolean);
-  $('#legend').innerHTML=L.filter(([k])=>seen.has(k)).map(([k,t])=>`<span><i class="sw k-${k}"></i>${esc(t)}</span>`).join('')+T.map(c=>`<span><b class="trk">${esc(c)}</b></span>`).join('');
 }
 function legCode(date,l){
   const id=legKey(date,l),c=codeOf(date,l);
